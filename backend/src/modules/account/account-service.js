@@ -1,30 +1,30 @@
-const { v4: uuidV4 } = require("uuid");
-const { env, db } = require("../../config");
+const { v4: uuidV4 } = require('uuid');
+const { env, db } = require('@src/config');
 
 const {
   ApiError,
   generateHashedPassword,
   generateToken,
   generateCsrfHmacHash,
-  verifyPassword,
-} = require("../../utils");
+  verifyPassword
+} = require('@src/utils');
 const {
   changePassword,
   getUserRoleNameByUserId,
   getStudentAccountDetail,
-  getStaffAccountDetail,
-} = require("./account-repository");
-const { insertRefreshToken, findUserById } = require("../../shared/repository");
+  getStaffAccountDetail
+} = require('./account-repository');
+const { insertRefreshToken, findUserById } = require('@src/shared/repository');
 
 const processPasswordChange = async (payload) => {
   const client = await db.connect();
   try {
     const { userId, oldPassword, newPassword } = payload;
-    await client.query("BEGIN");
+    await client.query('BEGIN');
 
     const user = await findUserById(userId);
     if (!user) {
-      throw new ApiError(404, "User does not exist");
+      throw new ApiError(404, 'User does not exist');
     }
 
     const { password: passwordFromDB } = user;
@@ -32,7 +32,7 @@ const processPasswordChange = async (payload) => {
 
     const roleName = await getUserRoleNameByUserId(userId, client);
     if (!roleName) {
-      throw new ApiError(404, "Role does not exist for user");
+      throw new ApiError(404, 'Role does not exist for user');
     }
 
     const hashedPassword = await generateHashedPassword(newPassword);
@@ -53,16 +53,16 @@ const processPasswordChange = async (payload) => {
 
     await insertRefreshToken({ userId, refreshToken }, client);
 
-    await client.query("COMMIT");
+    await client.query('COMMIT');
 
     return {
       refreshToken,
       accessToken,
       csrfToken,
-      message: "Password changed successfully",
+      message: 'Password changed successfully'
     };
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query('ROLLBACK');
     throw error;
   } finally {
     client.release();
@@ -72,14 +72,14 @@ const processPasswordChange = async (payload) => {
 const processGetAccountDetail = async (userId) => {
   const user = await findUserById(userId);
   if (!user || !user.id) {
-    throw new ApiError(404, "User does not exist");
+    throw new ApiError(404, 'User does not exist');
   }
 
   const { role_id } = user;
   if (role_id === 3) {
     const studentAccountDetail = await getStudentAccountDetail(userId);
     if (!studentAccountDetail) {
-      throw new ApiError(404, "Account detail not found");
+      throw new ApiError(404, 'Account detail not found');
     }
 
     return studentAccountDetail;
@@ -87,12 +87,12 @@ const processGetAccountDetail = async (userId) => {
 
   const staffAccountDetail = await getStaffAccountDetail(userId, role_id);
   if (!staffAccountDetail) {
-    throw new ApiError(404, "Account detail not found");
+    throw new ApiError(404, 'Account detail not found');
   }
   return staffAccountDetail;
 };
 
 module.exports = {
   processPasswordChange,
-  processGetAccountDetail,
+  processGetAccountDetail
 };

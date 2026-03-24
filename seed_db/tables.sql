@@ -329,6 +329,12 @@ DECLARE
 BEGIN
     _roleId = 3;
     _userId := COALESCE((data ->>'userId')::INTEGER, NULL);
+    IF _userId IS NULL THEN
+        _operationType := 'add';
+    ELSE
+        _operationType := 'update';
+    END IF;
+
     _name := COALESCE(data->>'name', NULL);
     _gender := COALESCE(data->>'gender', NULL);
     _phone := COALESCE(data->>'phone', NULL);
@@ -347,13 +353,10 @@ BEGIN
     _className := COALESCE(data->>'class', NULL);
     _sectionName := COALESCE(data->>'section', NULL);
     _admissionDt := COALESCE((data->>'admissionDate')::DATE, NULL);
-    _roll := COALESCE((data->>'roll')::INTEGER, NULL);
-
-    IF _userId IS NULL THEN
-        _operationType := 'add';
-    ELSE
-        _operationType := 'update';
-    END IF;
+    _roll := CASE
+        WHEN data->>'roll' IS NULL OR data->>'roll' = '' THEN NULL
+        ELSE (data->>'roll')::INTEGER
+    END;
 
     SELECT teacher_id
     FROM class_teachers
@@ -421,7 +424,11 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         RETURN QUERY
-            SELECT _userId::INTEGER, false, 'Unable to ' || _operationType || ' student', SQLERRM;
+            SELECT
+                _userId::INTEGER,
+                false,
+                'Unable to ' || COALESCE(_operationType, 'process') || ' student: ' || SQLERRM,
+                SQLERRM;
 END;
 $BODY$;
 

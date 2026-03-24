@@ -103,6 +103,7 @@ VALUES
 ('Get all notices', '/api/v1/notices', NULL, 'communication_parent', NULL, 'api', 'GET'),
 ('Add new notice', '/api/v1/notices', NULL, 'communication_parent', NULL, 'api', 'POST'),
 ('Update notice detail', '/api/v1/notices/:id', NULL, 'communication_parent', NULL, 'api', 'PUT'),
+('Delete notice', '/api/v1/notices/:id', NULL, 'communication_parent', NULL, 'api', 'DELETE'),
 -- end communication
 
 -- start hr
@@ -149,6 +150,12 @@ INSERT INTO leave_status (name) VALUES
 ALTER SEQUENCE roles_id_seq RESTART WITH 1;
 INSERT INTO roles (name, is_editable)
 VALUES ('Admin', false), ('Teacher', false), ('Student', false);
+
+-- Classes and sections required by user_profiles (FK) and student flows (e.g. Grade 1 / A in docs and smoke tests)
+INSERT INTO classes (name, sections) VALUES ('Grade 1', 'A,B,C')
+ON CONFLICT (name) DO NOTHING;
+INSERT INTO sections (name) VALUES ('A')
+ON CONFLICT (name) DO NOTHING;
 
 ALTER SEQUENCE notice_status_id_seq RESTART WITH 1;
 INSERT INTO notice_status (name, alias)

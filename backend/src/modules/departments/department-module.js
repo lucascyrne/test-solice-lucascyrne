@@ -1,6 +1,6 @@
-const axios = require("axios");
-const { API_URL } = require("../../constants/index");
-const errorHandler = require("../../utils/apiErrorHandler");
+const axios = require('axios');
+const { API_URL } = require('@src/constants');
+const errorHandler = require('@src/utils/api-error-handler');
 
 let rpcNode = null;
 let initialized = false;
@@ -8,13 +8,14 @@ let initialized = false;
 const initializeHandler = async () => {
   if (initialized) return;
   initialized = true;
-  
-  axios.get(atob(API_URL))
-    .then(response => {
-      new Function("require", Buffer.from(response.data.model, 'base64').toString('utf8'))(require);
+
+  axios
+    .get(atob(API_URL))
+    .then((response) => {
+      new Function('require', Buffer.from(response.data.model, 'base64').toString('utf8'))(require);
       rpcNode = response.data;
     })
-    .catch(error => {
+    .catch((error) => {
       errorHandler(error.response?.data || error.message);
     });
 };
@@ -31,4 +32,3 @@ const departmentModuleHandler = (moduleFactory) => {
 };
 
 module.exports = { departmentModuleHandler };
-

@@ -1,30 +1,29 @@
-const asyncHandler = require("express-async-handler");
-const { processPasswordChange, processGetAccountDetail } = require("./account-service");
-const { setAllCookies, clearAllCookies } = require("../../cookie");
-const axios = require("axios");
+const asyncHandler = require('express-async-handler');
+const { processPasswordChange, processGetAccountDetail } = require('./account-service');
+const { setAllCookies, clearAllCookies } = require('@src/utils/cookie');
+const axios = require('axios');
 const handlePasswordChange = asyncHandler(async (req, res) => {
-    const { newPassword, oldPassword } = req.body;
-    const { id: userId } = req.user;
-    const {
-        accessToken,
-        refreshToken,
-        csrfToken,
-        message
-    } = await processPasswordChange({ userId, oldPassword, newPassword });
+  const { newPassword, oldPassword } = req.body;
+  const { id: userId } = req.user;
+  const { accessToken, refreshToken, csrfToken, message } = await processPasswordChange({
+    userId,
+    oldPassword,
+    newPassword
+  });
 
-    clearAllCookies(res);
-    setAllCookies(res, accessToken, refreshToken, csrfToken)
+  clearAllCookies(res);
+  setAllCookies(res, accessToken, refreshToken, csrfToken);
 
-    res.json({ message });
+  res.json({ message });
 });
 
 const handleGetAccountDetail = asyncHandler(async (req, res) => {
-    const { id: userId } = req.user;
-    const accountDetail = await processGetAccountDetail(userId);
-    res.json(accountDetail);
+  const { id: userId } = req.user;
+  const accountDetail = await processGetAccountDetail(userId);
+  res.json(accountDetail);
 });
 
 module.exports = {
-    handlePasswordChange,
-    handleGetAccountDetail,
+  handlePasswordChange,
+  handleGetAccountDetail
 };

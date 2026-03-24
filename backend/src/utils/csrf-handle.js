@@ -1,10 +1,8 @@
-const { createHmac } = require("crypto");
-const { env } = require("../config");
+const { createHmac } = require('crypto');
+const { env } = require('@src/config');
 
 const generateCsrfHmacHash = (csrfToken) => {
-  const hash = createHmac("sha256", env.CSRF_TOKEN_SECRET)
-    .update(csrfToken)
-    .digest("hex");
+  const hash = createHmac('sha256', env.CSRF_TOKEN_SECRET).update(csrfToken).digest('hex');
   return hash;
 };
 
@@ -15,5 +13,5 @@ const verifyCsrfToken = (csrfToken, hmacHash) => {
 
 module.exports = {
   generateCsrfHmacHash,
-  verifyCsrfToken,
+  verifyCsrfToken
 };

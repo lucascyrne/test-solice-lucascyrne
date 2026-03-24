@@ -1,18 +1,19 @@
-const asyncHandler = require("express-async-handler");
+const asyncHandler = require('express-async-handler');
 const {
   fetchNoticeRecipients,
   fetchAllNotices,
   fetchNoticeDetailById,
   addNotice,
   updateNotice,
+  removeNotice,
   processNoticeStatus,
   processAddNoticeRecipient,
   processUpdateNoticeRecipient,
   processGetNoticeRecipients,
   processDeleteNoticeRecipient,
   processGetNoticeRecipient,
-  processGetAllPendingNotices,
-} = require("./notices-service");
+  processGetAllPendingNotices
+} = require('./notices-service');
 
 const handleFetchNoticeRecipients = asyncHandler(async (req, res) => {
   const noticeRecipients = await fetchNoticeRecipients();
@@ -80,6 +81,12 @@ const handleUpdateNotice = asyncHandler(async (req, res) => {
   res.json(message);
 });
 
+const handleDeleteNotice = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const message = await removeNotice(Number(id), req.user);
+  res.json(message);
+});
+
 const handleNoticeStatus = asyncHandler(async (req, res) => {
   const { id: currentUserId, role: currentUserRole } = req.user;
   const { id: noticeId } = req.params;
@@ -96,10 +103,11 @@ module.exports = {
   handleFetchNoticeDetailById,
   handleAddNotice,
   handleUpdateNotice,
+  handleDeleteNotice,
   handleNoticeStatus,
   handleAddNoticeRecipient,
   handleUpdateNoticeRecipient,
   handleDeleteNoticeRecipient,
   handleGetNoticeRecipient,
-  handleFetchAllPendingNotices,
+  handleFetchAllPendingNotices
 };

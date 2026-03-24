@@ -1,15 +1,16 @@
-const { processDBRequest } = require("../../utils");
+const { processDBRequest } = require('@src/utils');
+const { db } = require('@src/config');
 
 const getRoleId = async (roleName) => {
-    const query = "SELECT id FROM roles WHERE name ILIKE $1";
-    const queryParams = [roleName];
-    const { rows } = await processDBRequest({ query, queryParams });
-    return rows[0].id;
-}
+  const query = 'SELECT id FROM roles WHERE name ILIKE $1';
+  const queryParams = [roleName];
+  const { rows } = await processDBRequest({ query, queryParams });
+  return rows[0].id;
+};
 
 const findAllStudents = async (payload) => {
-    const { name, className, section, roll } = payload;
-    let query = `
+  const { name, className, section, roll } = payload;
+  let query = `
         SELECT
             t1.id,
             t1.name,
@@ -19,39 +20,51 @@ const findAllStudents = async (payload) => {
         FROM users t1
         LEFT JOIN user_profiles t3 ON t1.id = t3.user_id
         WHERE t1.role_id = 3`;
-    let queryParams = [];
-    if (name) {
-        query += ` AND t1.name = $${queryParams.length + 1}`;
-        queryParams.push(name);
-    }
-    if (className) {
-        query += ` AND t3.class_name = $${queryParams.length + 1}`;
-        queryParams.push(className);
-    }
-    if (section) {
-        query += ` AND t3.section_name = $${queryParams.length + 1}`;
-        queryParams.push(section);
-    }
-    if (roll) {
-        query += ` AND t3.roll = $${queryParams.length + 1}`;
-        queryParams.push(roll);
-    }
+  let queryParams = [];
+  if (name) {
+    query += ` AND t1.name = $${queryParams.length + 1}`;
+    queryParams.push(name);
+  }
+  if (className) {
+    query += ` AND t3.class_name = $${queryParams.length + 1}`;
+    queryParams.push(className);
+  }
+  if (section) {
+    query += ` AND t3.section_name = $${queryParams.length + 1}`;
+    queryParams.push(section);
+  }
+  if (roll) {
+    query += ` AND t3.roll = $${queryParams.length + 1}`;
+    queryParams.push(roll);
+  }
 
-    query += ' ORDER BY t1.id';
+  query += ' ORDER BY t1.id';
 
-    const { rows } = await processDBRequest({ query, queryParams });
-    return rows;
-}
+  const { rows } = await processDBRequest({ query, queryParams });
+  return rows;
+};
+
+const normalizeProcedureRow = (row) => {
+  if (!row) return null;
+  const statusVal = row.status;
+  const ok = statusVal === true || statusVal === 't';
+  return {
+    userId: row.userId ?? row.userid,
+    status: ok,
+    message: row.message ?? null,
+    description: row.description ?? null
+  };
+};
 
 const addOrUpdateStudent = async (payload) => {
-    const query = "SELECT * FROM student_add_update($1)";
-    const queryParams = [payload];
-    const { rows } = await processDBRequest({ query, queryParams });
-    return rows[0];
-}
+  const query = 'SELECT * FROM student_add_update($1::jsonb)';
+  const queryParams = [JSON.stringify(payload)];
+  const { rows } = await processDBRequest({ query, queryParams });
+  return normalizeProcedureRow(rows[0]);
+};
 
 const findStudentDetail = async (id) => {
-    const query = `
+  const query = `
         SELECT
             u.id,
             u.name,
@@ -78,14 +91,14 @@ const findStudentDetail = async (id) => {
         LEFT JOIN user_profiles p ON u.id = p.user_id
         LEFT JOIN users r ON u.reporter_id = r.id
         WHERE u.id = $1`;
-    const queryParams = [id];
-    const { rows } = await processDBRequest({ query, queryParams });
-    return rows[0];
-}
+  const queryParams = [id];
+  const { rows } = await processDBRequest({ query, queryParams });
+  return rows[0];
+};
 
 const findStudentToSetStatus = async ({ userId, reviewerId, status }) => {
-    const now = new Date();
-    const query = `
+  const now = new Date();
+  const query = `
         UPDATE users
         SET
             is_active = $1,
@@ -93,29 +106,60 @@ const findStudentToSetStatus = async ({ userId, reviewerId, status }) => {
             status_last_reviewer_id = $3
         WHERE id = $4
     `;
-    const queryParams = [status, now, reviewerId, userId];
-    const { rowCount } = await processDBRequest({ query, queryParams });
-    return rowCount
-}
+  const queryParams = [status, now, reviewerId, userId];
+  const { rowCount } = await processDBRequest({ query, queryParams });
+  return rowCount;
+};
 
-const findStudentToUpdate = async (paylaod) => {
-    const { basicDetails: { name, email }, id } = paylaod;
-    const currentDate = new Date();
-    const query = `
-        UPDATE users
-        SET name = $1, email = $2, updated_dt = $3
-        WHERE id = $4;
-    `;
-    const queryParams = [name, email, currentDate, id];
-    const { rows } = await processDBRequest({ query, queryParams });
-    return rows;
-}
+const deleteStudentById = async (id) => {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+
+    await client.query('DELETE FROM user_leave_policy WHERE user_id = $1', [id]);
+    await client.query('DELETE FROM user_leaves WHERE user_id = $1', [id]);
+    await client.query('UPDATE user_leaves SET approver_id = NULL WHERE approver_id = $1', [id]);
+
+    const adminRes = await client.query(
+      'SELECT id FROM users WHERE role_id = 1 ORDER BY id ASC LIMIT 1'
+    );
+    const fallbackAuthorId = adminRes.rows[0]?.id;
+    if (fallbackAuthorId) {
+      await client.query('UPDATE notices SET author_id = $1 WHERE author_id = $2', [
+        fallbackAuthorId,
+        id
+      ]);
+    } else {
+      await client.query('UPDATE notices SET author_id = NULL WHERE author_id = $1', [id]);
+    }
+    await client.query('UPDATE notices SET reviewer_id = NULL WHERE reviewer_id = $1', [id]);
+
+    await client.query('UPDATE users SET reporter_id = NULL WHERE reporter_id = $1', [id]);
+    await client.query(
+      'UPDATE users SET status_last_reviewer_id = NULL WHERE status_last_reviewer_id = $1',
+      [id]
+    );
+
+    await client.query('DELETE FROM class_teachers WHERE teacher_id = $1', [id]);
+    await client.query('DELETE FROM user_profiles WHERE user_id = $1', [id]);
+
+    const del = await client.query('DELETE FROM users WHERE id = $1 AND role_id = 3', [id]);
+
+    await client.query('COMMIT');
+    return del.rowCount;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+};
 
 module.exports = {
-    getRoleId,
-    findAllStudents,
-    addOrUpdateStudent,
-    findStudentDetail,
-    findStudentToSetStatus,
-    findStudentToUpdate
+  getRoleId,
+  findAllStudents,
+  addOrUpdateStudent,
+  findStudentDetail,
+  findStudentToSetStatus,
+  deleteStudentById
 };

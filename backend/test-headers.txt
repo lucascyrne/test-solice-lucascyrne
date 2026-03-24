@@ -1,0 +1,18 @@
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Allow-Credentials: true
+Set-Cookie: accessToken=; Domain=localhost; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Lax
+Set-Cookie: refreshToken=; Domain=localhost; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Lax
+Set-Cookie: csrfToken=; Domain=localhost; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=Lax
+Set-Cookie: accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwicm9sZUlkIjoxLCJjc3JmX2htYWMiOiJkZDc3MWM4ZDc1Nzk1YmI0NzUwMzA0ZDlmODY5NTJmYmZkYzRkYWQ4Yjc4ODI1ODQ5NDkyOGI4YWIxNDhjNDY1IiwiaWF0IjoxNzc0MzcxMjA0LCJleHAiOjE3NzQzNzIxMDR9.QZjgBaH0tvxNQ6efQ_Y0Hje6g2Zn67qxNq97hA9ozPk; Max-Age=900; Domain=localhost; Path=/; Expires=Tue, 24 Mar 2026 17:08:24 GMT; HttpOnly; Secure; SameSite=Lax
+Set-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwicm9sZUlkIjoxLCJpYXQiOjE3NzQzNzEyMDQsImV4cCI6MTc3NDQwMDAwNH0.8MJBJSOhjZu3-THGNQi7KOIgrTWlnntPT1O5cJP4NYA; Max-Age=28800; Domain=localhost; Path=/; Expires=Wed, 25 Mar 2026 00:53:24 GMT; HttpOnly; Secure; SameSite=Lax
+Set-Cookie: csrfToken=58d2b8e2-34cb-46d7-888a-97983879230a; Max-Age=950; Domain=localhost; Path=/; Expires=Tue, 24 Mar 2026 17:09:14 GMT; Secure; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 18866
+ETag: W/"49b2-9q+r5LRZ45n68kgCrb3RZ/TmnaM"
+Date: Tue, 24 Mar 2026 16:53:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
