@@ -15,13 +15,13 @@ import { School } from '@mui/icons-material';
 import { parseISO } from 'date-fns';
 
 import { DATE_FORMAT } from '@/utils/helpers/date';
+import { stripNonDigits } from '@/utils/helpers/strip-non-digits';
 import { StudentProps } from '../../types';
 import { useClasses } from '../../hooks';
 import { useGetSectionsQuery } from '@/domains/section/api';
 
 export const AcademicInformation = () => {
   const {
-    register,
     control,
     formState: { errors }
   } = useFormContext<StudentProps>();
@@ -95,13 +95,25 @@ export const AcademicInformation = () => {
           />
         </FormControl>
         <Box>
-          <TextField
-            {...register('roll')}
-            error={Boolean(errors.roll)}
-            helperText={errors.roll?.message}
-            label='Roll'
-            size='small'
-            slotProps={{ inputLabel: { shrink: true } }}
+          <Controller
+            name='roll'
+            control={control}
+            render={({ field, fieldState: { error } }) => (
+              <TextField
+                {...field}
+                value={field.value}
+                error={Boolean(error)}
+                helperText={error?.message}
+                label='Roll'
+                size='small'
+                autoComplete='off'
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { pattern: '[0-9]*', inputMode: 'numeric' as const }
+                }}
+                onChange={(e) => field.onChange(stripNonDigits(e.target.value))}
+              />
+            )}
           />
         </Box>
         <Box>

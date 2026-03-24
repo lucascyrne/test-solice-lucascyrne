@@ -16,8 +16,8 @@ import { NoticeForm } from '../components';
 
 const initialState: NoticeFormProps = {
   title: '',
-  content: '',
-  status: 0,
+  description: '',
+  status: 1,
   recipientType: 'EV',
   recipientRole: 0,
   firstField: ''

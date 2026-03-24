@@ -16,6 +16,7 @@ import { Controller, UseFormReturn } from 'react-hook-form';
 
 import { StudentFilter } from '../../types';
 import { useGetClassesQuery } from '@/domains/class/api';
+import { stripNonDigits } from '@/utils/helpers/strip-non-digits';
 
 type FilterStudentProps = {
   methods: UseFormReturn<StudentFilter>;
@@ -26,17 +27,27 @@ export const FilterStudent: React.FC<FilterStudentProps> = ({ methods, searchStu
   const { data: classResult } = useGetClassesQuery();
   const [sections, setSections] = React.useState<string[]>([]);
 
-  const { control, register } = methods;
+  const { control, register, watch } = methods;
+  const selectedClass = watch('class');
 
-  const handleClassChange = (selectedClass: number | string) => {
+  React.useEffect(() => {
+    if (!selectedClass) {
+      setSections([]);
+      return;
+    }
     const classes = classResult?.classes || [];
-    const selectedSections = classes.find((cl) => cl.id === Number(selectedClass));
-    if (selectedSections) {
-      setSections(selectedSections.sections.length > 0 ? selectedSections.sections.split(',') : []);
+    const selected = classes.find((cl) => cl.name === selectedClass);
+    if (selected?.sections?.length) {
+      setSections(
+        selected.sections
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      );
     } else {
       setSections([]);
     }
-  };
+  }, [selectedClass, classResult]);
 
   return (
     <Box component={Paper} sx={{ p: 2 }}>
@@ -55,14 +66,10 @@ export const FilterStudent: React.FC<FilterStudentProps> = ({ methods, searchStu
                   labelId='student-class-select'
                   label='Class'
                   value={value}
-                  onChange={(event) => {
-                    const selectedClass = event.target.value;
-                    onChange(selectedClass);
-                    handleClassChange(selectedClass);
-                  }}
+                  onChange={(event) => onChange(String(event.target.value))}
                 >
                   {classResult?.classes?.map((c) => (
-                    <MenuItem key={c.id} value={c.id.toString()}>
+                    <MenuItem key={c.id} value={c.name}>
                       {c.name}
                     </MenuItem>
                   ))}
@@ -105,12 +112,24 @@ export const FilterStudent: React.FC<FilterStudentProps> = ({ methods, searchStu
           />
         </Grid2>
         <Grid2 size={{ xs: 8, md: 3 }}>
-          <TextField
-            {...register('roll')}
-            label='Roll'
-            fullWidth
-            size='small'
-            slotProps={{ inputLabel: { shrink: true } }}
+          <Controller
+            name='roll'
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label='Roll'
+                fullWidth
+                size='small'
+                inputMode='numeric'
+                autoComplete='off'
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { pattern: '[0-9]*', inputMode: 'numeric' as const }
+                }}
+                onChange={(e) => field.onChange(stripNonDigits(e.target.value))}
+              />
+            )}
           />
         </Grid2>
       </Grid2>
